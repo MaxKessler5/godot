@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot binary
+        uses: actions/cache@v4
+        with:
+          path: godot
+          key: godot-4.6.3-linux-x86_64
+
+      - name: Download Godot
+        run: |
+          if [ ! -f godot ]; then
+            curl -L -o godot.zip https://github.com/godotengine/godot/releases/download/4.6.3-stable/Godot_v4.6.3-stable_linux.x86_64.zip
+            unzip godot.zip && mv Godot_v4.6.3-stable_linux.x86_64 godot && chmod +x godot
+          fi
+
+      - name: Import projects
+        run: |
+          ./godot --headless --path game_2d/   --import 2>&1 | grep -E "DONE|ERROR" || true
+          ./godot --headless --path game_text/ --import 2>&1 | grep -E "DONE|ERROR" || true
+
+      - name: Godot integration tests
+        run: ./test.sh
+
+      - name: Cache export templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-export-templates-4.6.3
+
+      - name: Install export templates
+        run: |
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.6.3.stable"
+          if [ ! -f "$TEMPLATE_DIR/version.txt" ]; then
+            curl -L -o /tmp/templates.tpz https://github.com/godotengine/godot/releases/download/4.6.3-stable/Godot_v4.6.3-stable_export_templates.tpz
+            mkdir -p "$TEMPLATE_DIR"
+            unzip -o /tmp/templates.tpz -d "$TEMPLATE_DIR"
+            mv "$TEMPLATE_DIR/templates/"* "$TEMPLATE_DIR/" && rmdir "$TEMPLATE_DIR/templates"
+            echo "4.6.3.stable" > "$TEMPLATE_DIR/version.txt"
+          fi
+
+      - name: Export web build
+        run: |
+          mkdir -p web
+          ./godot --headless --path game_text/ --export-release "Web" "$(pwd)/web/index.html" 2>&1
+
+      - name: Compress and benchmark
+        run: |
+          sudo apt-get install -y brotli
+          for f in web/index.wasm web/index.js web/index.pck; do
+            brotli --quality=11 --force -o "${f}.br" "$f"
+          done
+          python3 - <<'EOF'
+          import json
+          from pathlib import Path
+          web = Path('web')
+          out = {}
+          for name in ('index.wasm', 'index.js', 'index.pck'):
+              raw, br = web / name, web / (name + '.br')
+              out[name] = {'raw_bytes': raw.stat().st_size, 'br_bytes': br.stat().st_size}
+          data = json.loads(Path('benchmarks.json').read_text()) if Path('benchmarks.json').exists() else {}
+          data['file_sizes'] = out
+          Path('benchmarks.json').write_text(json.dumps(data, indent=2) + '\n')
+          print(json.dumps(out, indent=2))
+          EOF
+
+      - name: Install Playwright
+        run: |
+          pip install playwright
+          python3 -m playwright install chromium --with-deps
+
+      - name: Start server
+        run: |
+          pip install fastapi uvicorn
+          nohup uvicorn server:app --host 0.0.0.0 --port 8765 > /tmp/server.log 2>&1 &
+          sleep 3
+
+      - name: Playwright web tests
+        run: python3 tests/test_web_export.py
+
+      - name: Upload benchmarks
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmarks
+          path: benchmarks.json
+
+      - name: Show benchmarks
+        run: cat benchmarks.json

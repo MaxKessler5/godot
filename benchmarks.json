@@ -1,0 +1,21 @@
+{
+  "transfer_ms": {
+    "index.js": 6,
+    "index.pck": 5,
+    "index.wasm": 144
+  },
+  "file_sizes": {
+    "index.wasm": {
+      "raw_bytes": 37700666,
+      "br_bytes": 6488832
+    },
+    "index.js": {
+      "raw_bytes": 315759,
+      "br_bytes": 67394
+    },
+    "index.pck": {
+      "raw_bytes": 11960,
+      "br_bytes": 7855
+    }
+  }
+}

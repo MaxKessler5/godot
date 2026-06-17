@@ -1,0 +1,41 @@
+{
+  "start": "intro",
+  "nodes": {
+    "intro": {
+      "text": "You stand at the entrance of an old library. Dust motes drift in the lamplight. A single door leads deeper inside.",
+      "choices": [
+        { "text": "Push open the door", "next": "reading_room" },
+        { "text": "Check the noticeboard by the entrance", "next": "noticeboard" }
+      ]
+    },
+    "noticeboard": {
+      "text": "A faded note reads: 'The last reader left something important in the reading room. Do not disturb the archive.'",
+      "choices": [
+        { "text": "Push open the door", "next": "reading_room" }
+      ]
+    },
+    "reading_room": {
+      "text": "Rows of shelves stretch into shadow. On the central table sits an open journal.",
+      "choices": [
+        { "text": "Read the journal", "next": "journal" },
+        { "text": "Search the shelves", "next": "shelves" }
+      ]
+    },
+    "journal": {
+      "text": "The last entry: 'The answer is in plain sight — look at what has always been here.' The page ends there.",
+      "choices": [
+        { "text": "Search the shelves", "next": "shelves" }
+      ]
+    },
+    "shelves": {
+      "text": "Behind a loose board you find a small brass key engraved with a single word: OPEN.",
+      "choices": [
+        { "text": "Take the key", "next": "ending_found" }
+      ]
+    },
+    "ending_found": {
+      "text": "You pocket the key. Somewhere deep in the library, a lock clicks open on its own.",
+      "choices": []
+    }
+  }
+}

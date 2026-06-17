@@ -1,0 +1,18 @@
+config_version=5
+
+[application]
+
+config/name="GameText"
+config/features=PackedStringArray("4.6", "GL Compatibility")
+run/main_scene="res://scenes/main.tscn"
+
+[autoload]
+
+EventBus="*res://autoloads/event_bus.gd"
+GameState="*res://autoloads/game_state.gd"
+StoryEngine="*res://autoloads/story_engine.gd"
+
+[rendering]
+
+renderer/rendering_method="gl_compatibility"
+renderer/rendering_method.mobile="gl_compatibility"
